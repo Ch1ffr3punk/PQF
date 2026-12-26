@@ -150,16 +150,16 @@ func azEncode(input byte, secondChannel bool) rune {
 	}
 }
 
-func azDecode(input rune) (byte, bool) {
+func azDecode(input rune) (byte, bool, bool) {
 	switch {
 	case input >= 'A' && input <= 'J':
-		return byte(input - 'A'), false
+		return byte(input - 'A'), false, true
 	case input >= 'Q' && input <= 'Z':
-		return byte(input - 'Q'), true
+		return byte(input - 'Q'), true, true
 	case input >= 'K' && input <= 'P':
-		return byte(input-'K') + 10, false
+		return byte(input-'K') + 10, false, true
 	default:
-		panic("Invalid input")
+		return 0, false, false
 	}
 }
 
@@ -203,12 +203,15 @@ func azEncodeBinary(input []byte) string {
 	return result.String() + "\n"
 }
 
-func azDecodeBinary(input string) []byte {
+func azDecodeBinary(input string) ([]byte, error) {
 	var result []byte
 
 	cleaned := strings.Map(func(r rune) rune {
 		if r == ' ' || r == '\n' || r == '\r' || r == '\t' {
 			return -1
+		}
+		if r == '0' {
+			return 'O'
 		}
 		return r
 	}, input)
@@ -221,13 +224,17 @@ func azDecodeBinary(input string) []byte {
 		highChar := rune(cleaned[i])
 		lowChar := rune(cleaned[i+1])
 
-		decodedHigh, _ := azDecode(highChar)
-		decodedLow, _ := azDecode(lowChar)
+		decodedHigh, _, okHigh := azDecode(highChar)
+		decodedLow, _, okLow := azDecode(lowChar)
+
+		if !okHigh || !okLow {
+			return nil, fmt.Errorf("invalid AZ character at position %d: %q%q", i, highChar, lowChar)
+		}
 
 		result = append(result, decodedHigh<<4|decodedLow)
 	}
 
-	return result
+	return result, nil
 }
 
 func azEncodeWithCRC(input []byte) string {
@@ -239,7 +246,10 @@ func azEncodeWithCRC(input []byte) string {
 }
 
 func azDecodeWithCRC(input string) ([]byte, error) {
-	raw := azDecodeBinary(input)
+	raw, err := azDecodeBinary(input)
+	if err != nil {
+		return nil, err
+	}
 	if len(raw) < 4 {
 		return nil, fmt.Errorf("decoded data too short for CRC check (%d bytes)", len(raw))
 	}

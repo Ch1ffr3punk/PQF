@@ -50,7 +50,7 @@ your **passphrase**, and your **YubiKey** – no more and no less.
 ### Step 2: Sign the public key (with yubicrypt)
 
 **Important:** The public key must be signed so that the recipient can
-be sure it really comes from you. Yubicrypt does this with your YubiKey.
+be sure it really comes from you. yubicrypt does this with your YubiKey.
 
 1. Start yubicrypt.
 2. Paste the **public key** (PEM text) into the text field.
